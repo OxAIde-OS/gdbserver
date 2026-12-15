@@ -146,6 +146,32 @@ impl Handler for Attached {
             _ => Err(Error::Unimplemented),
         }
     }
+    /// `monitor maps`: the grants of the address space (base, size, flags, file offset), to find the
+    /// load base of a PIE for `add-symbol-file FILE -o BASE`.
+    fn invoke(&self, cmd: &[u8]) -> Result<String, Error> {
+        if cmd != b"maps" {
+            return Err(Error::Unimplemented);
+        }
+        let t = &self.threads[self.thread()];
+        let mut out = String::new();
+        let mut offset = 0u64;
+        loop {
+            let mut buf = [syscall::GrantDesc::default(); 16];
+            let bytes = unsafe {
+                std::slice::from_raw_parts_mut(buf.as_mut_ptr() as *mut u8, std::mem::size_of_val(&buf))
+            };
+            let _ = syscall::lseek(t.addrspace, offset as isize, syscall::SEEK_SET);
+            let n = syscall::read(t.addrspace, bytes).map_err(|_| Error::Error(1))?;
+            if n == 0 {
+                break;
+            }
+            offset += n as u64;
+            for g in &buf[..n / std::mem::size_of::<syscall::GrantDesc>()] {
+                out.push_str(&format!("{:#x}-{:#x} flags {:#x} offset {:#x}\n", g.base, g.base + g.size, g.flags.bits(), g.offset));
+            }
+        }
+        Ok(out)
+    }
     fn detach(&self, _pid: Option<u64>) -> Result<(), Error> {
         Ok(())
     }
