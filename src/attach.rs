@@ -73,15 +73,15 @@ impl Handler for Attached {
             return Ok(Vec::new());
         }
         Ok((0..self.threads.len())
-            .map(|i| ThreadId { pid: Id::Id(self.pid as u64), tid: Id::Id(i as u64 + 1) })
+            .map(|i| ThreadId { pid: Id::Id(self.pid), tid: Id::Id(i as u32 + 1) })
             .collect())
     }
     fn current_thread(&self) -> Result<Option<ThreadId>, Error> {
-        Ok(Some(ThreadId { pid: Id::Id(self.pid as u64), tid: Id::Id(self.thread() as u64 + 1) }))
+        Ok(Some(ThreadId { pid: Id::Id(self.pid), tid: Id::Id(self.thread() as u32 + 1) }))
     }
     fn set_current_thread(&self, id: ThreadId) -> Result<(), Error> {
         if let Id::Id(tid) = id.tid {
-            let idx = usize::try_from(tid).unwrap_or(0).saturating_sub(1);
+            let idx = (tid as usize).saturating_sub(1);
             if idx < self.threads.len() {
                 *self.current.lock().unwrap() = idx;
             }
