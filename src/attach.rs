@@ -27,8 +27,8 @@ pub struct Attached {
     current: Mutex<usize>,
 }
 
-fn dup(fd: usize, what: &str) -> syscall::Result<usize> {
-    syscall::dup(fd, what.as_bytes())
+fn dup(fd: usize, what: &str) -> libredox::error::Result<usize> {
+    libredox::call::dup(fd, what.as_bytes())
 }
 
 impl Attached {
