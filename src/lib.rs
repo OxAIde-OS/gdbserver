@@ -16,6 +16,8 @@ use log::debug;
 use structopt::StructOpt;
 
 mod os;
+#[cfg(target_os = "redox")]
+mod attach;
 
 use os::{Os, Registers, Target};
 
@@ -32,8 +34,11 @@ pub struct Opt {
     /// The type of address specified
     #[structopt(short = "t", long = "type", default_value = "tcp", possible_values = &["tcp", "unix", "stdio"])]
     pub kind: String,
+    /// Attach read-only to a running process (Redox, root): threads, registers and memory
+    #[structopt(long = "attach")]
+    pub attach: Option<u32>,
     /// The program that should be debugged
-    pub program: String,
+    pub program: Option<String>,
     /// The arguments of the program
     pub args: Vec<String>,
 }
@@ -165,7 +170,8 @@ impl Handler for App {
 pub fn main(mut opt: Opt) -> Result<(), Box<dyn std::error::Error>> {
     env_logger::init();
 
-    opt.args.insert(0, opt.program.clone());
+    let program = opt.program.clone().unwrap_or_default();
+    opt.args.insert(0, program.clone());
 
     let stdin = io::stdin();
     let stdout = io::stdout();
@@ -192,7 +198,14 @@ pub fn main(mut opt: Opt) -> Result<(), Box<dyn std::error::Error>> {
         )
     };
 
-    let tracee = Os::new(opt.program, opt.args)?;
+    #[cfg(target_os = "redox")]
+    if let Some(pid) = opt.attach {
+        let app = attach::Attached::new(pid)?;
+        gdb_remote_protocol::process_packets_from(&mut reader, &mut writer, app);
+        return Ok(());
+    }
+
+    let tracee = Os::new(program, opt.args)?;
 
     gdb_remote_protocol::process_packets_from(&mut reader, &mut writer, App {
         tracee,

@@ -20,6 +20,4 @@ path = "./bin/gdb-redox.rs"
 name = "gdb-redox"
 
 [target.'cfg(target_os = "redox")'.dependencies]
-redox_syscall = "0.2.16"
-strace = { git = "https://gitlab.redox-os.org/redox-os/strace-redox" }
-# strace = { path = "../../strace/source" }
+redox_syscall = "0.9"

@@ -49,7 +49,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         addr: path,
         kind: String::from("unix"),
 
-        program: opt.program,
+        program: Some(opt.program),
+        attach: None,
         args: opt.args,
     });
 
