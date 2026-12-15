@@ -160,9 +160,9 @@ impl Handler for Attached {
             let bytes = unsafe {
                 std::slice::from_raw_parts_mut(buf.as_mut_ptr() as *mut u8, std::mem::size_of_val(&buf))
             };
-            let _ = syscall::lseek(t.addrspace, offset as isize, syscall::SEEK_SET);
-            let n = syscall::read(t.addrspace, bytes).map_err(|_| Error::Error(1))?;
-            if n == 0 {
+            let f = std::mem::ManuallyDrop::new(unsafe { <File as std::os::fd::FromRawFd>::from_raw_fd(t.addrspace as i32) });
+            let n = std::os::unix::fs::FileExt::read_at(&*f, bytes, offset).map_err(|_| Error::Error(1))?;
+            if n == 0 || offset > (1 << 20) {
                 break;
             }
             offset += n as u64;
